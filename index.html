@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Календарь</title>
+<link rel="stylesheet" href="style.css">
+</head><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
+<body>
+
+<div class="calendar">
+  <div class="header">
+    <button id="prevBtn">‹</button>
+    <span id="monthLabel"></span>
+    <button id="nextBtn">›</button>
+  </div>
+    <div class="toolbar">
+    <input type="text" id="searchInput" class="tool-btn search-input" placeholder="🔍 Поиск...">  
+    <button id="exportBtn" class="tool-btn">⬇ Экспорт</button><button id="todayBtn" class="tool-btn">Сегодня</button>
+    <button id="importBtn" class="tool-btn">⬆ Импорт</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+    <button id="exportIcsBtn" class="tool-btn">⬇ .ics</button>
+    <button id="notifyBtn" class="tool-btn">🔔 Напоминания: выкл</button>
+    <button id="themeBtn" class="tool-btn">🌙 Тема</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="modal-overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+
+    <ul class="event-list" id="eventList"></ul>
+    <div class="empty" id="emptyMsg">Событий пока нет</div>
+
+    <hr>
+    <div class="form-title" id="formTitle">Новое событие</div>
+<input type="hidden" id="editIndex" value="-1">
+
+    <input type="text" id="titleInput" placeholder="Название события" maxlength="60">
+    <input type="time" id="timeInput"><div class="row">
+  <label>Длительность:</label>
+  <select id="durationSelect">
+    <option value="30">30 минут</option>
+    <option value="60" selected>1 час</option>
+    <option value="90">1.5 часа</option>
+    <option value="120">2 часа</option>
+    <option value="180">3 часа</option>
+    <option value="240">4 часа</option>
+    <option value="480">Весь день (8 часов)</option>
+  </select>
+</div>
+    <div class="row">
+  <label>Категория:</label>
+  <select id="categorySelect">
+    <option value="default">Обычное</option>
+    <option value="work">Работа</option>
+    <option value="personal">Личное</option>
+    <option value="important">Важное</option>
+  </select>
+</div>
+<div class="row">
+  <label>Повтор:</label>
+  <select id="repeatSelect">
+    <option value="none">Не повторять</option>
+    <option value="daily">Каждый день</option>
+    <option value="weekly">Каждую неделю</option>
+    <option value="monthly">Каждый месяц</option>
+    <option value="yearly">Каждый год</option>
+  </select>
+</div>
+
+    <div class="actions">
+      <button class="btn-cancel" id="cancelBtn">Закрыть</button>
+      <button class="btn-primary" id="saveBtn">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
