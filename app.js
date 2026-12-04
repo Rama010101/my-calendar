@@ -9,19 +9,8 @@ const CATEGORY_COLORS = {
 
 let current = new Date();
 let selectedKey = null;
-async function loadEvents() {
-  try {
-    const response = await fetch('/api/events');
-    if (!response.ok) throw new Error('Network error');
-    return await response.json();
-  } catch (e) {
-    console.warn('Сервер недоступен, используем localStorage', e);
-    // Фолбэк на localStorage, если сервер не запущен
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    } catch { return {}; }
-  }
-}
+let events = {};
+let searchQuery = ''; // Для поиска
 
 let notificationsEnabled = false;
 let reminderTimers = [];
@@ -38,22 +27,27 @@ const titleInput = document.getElementById('titleInput');
 const timeInput = document.getElementById('timeInput');
 const categorySelect = document.getElementById('categorySelect');
 const repeatSelect = document.getElementById('repeatSelect');
-const durationSelect = document.getElementById('durationSelect'); // Новое поле
+const durationSelect = document.getElementById('durationSelect');
 const saveBtn = document.getElementById('saveBtn');
 const cancelBtn = document.getElementById('cancelBtn');
 const searchInput = document.getElementById('searchInput');
 
-// ============ Хранилище ============
-function loadEvents() {
+// ============ Хранилище и API ============
+async function loadEvents() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch { return {}; }
+    const response = await fetch('/api/events');
+    if (!response.ok) throw new Error('Network error');
+    return await response.json();
+  } catch (e) {
+    console.warn('Сервер недоступен, используем localStorage', e);
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch { return {}; }
+  }
 }
-async function saveEvents() {
-  // Сохраняем локально (как резервную копию)
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
 
-  // Отправляем на сервер
+async function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
   try {
     await fetch('/api/events', {
       method: 'POST',
@@ -104,7 +98,6 @@ function eventsForDay(key) {
   for (const [baseKey, list] of Object.entries(events)) {
     for (const ev of list) {
       if (matchesRepeat(baseKey, ev.repeat, key, ev.exceptions)) {
-        // Фильтрация по поиску
         if (searchQuery && !ev.title.toLowerCase().includes(searchQuery.toLowerCase())) {
           continue;
         }
@@ -165,7 +158,7 @@ function makeDay(num, cls, key) {
   const maxShow = 2;
   
   list.slice(0, maxShow).forEach(ev => {
-    const eventEl = document.createElement('div'); // Без дубликатов
+    const eventEl = document.createElement('div');
     eventEl.className = 'event cat-' + (ev.category || 'default');
     if (ev.repeat && ev.repeat !== 'none') eventEl.classList.add('repeat-badge');
     eventEl.textContent = (ev.time ? ev.time + ' ' : '') + ev.title;
@@ -208,7 +201,7 @@ function resetForm() {
   timeInput.value = '';
   categorySelect.value = 'default';
   repeatSelect.value = 'none';
-  durationSelect.value = '60'; // Сброс длительности
+  durationSelect.value = '60';
   formTitle.textContent = 'Новое событие';
   saveBtn.textContent = 'Добавить';
 }
@@ -242,7 +235,7 @@ function renderEventList() {
       const editBtn = document.createElement('button');
       editBtn.className = 'edit';
       editBtn.textContent = '✎';
-      editBtn.addEventListener('click', (event) => { // Используем event
+      editBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         editEvent(ev);
       });
@@ -251,7 +244,7 @@ function renderEventList() {
       const delBtn = document.createElement('button');
       delBtn.className = 'del';
       delBtn.textContent = '✕';
-      delBtn.addEventListener('click', (event) => { // Используем event
+      delBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         deleteEvent(ev);
       });
@@ -266,7 +259,7 @@ function renderEventList() {
       const skipBtn = document.createElement('button');
       skipBtn.className = 'del';
       skipBtn.textContent = '✕';
-      skipBtn.addEventListener('click', (event) => { // Используем event
+      skipBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         skipOccurrence(ev, selectedKey);
       });
@@ -293,7 +286,7 @@ function editEvent(ev) {
   timeInput.value = ev.time || '';
   categorySelect.value = ev.category || 'default';
   repeatSelect.value = ev.repeat || 'none';
-  durationSelect.value = ev.duration || '60'; // Загрузка длительности
+  durationSelect.value = ev.duration || '60';
   formTitle.textContent = 'Редактирование';
   saveBtn.textContent = 'Сохранить';
   titleInput.focus();
@@ -308,7 +301,7 @@ function saveEvent() {
     time: timeInput.value,
     category: categorySelect.value,
     repeat: repeatSelect.value,
-    duration: Number(durationSelect.value) // Сохранение длительности
+    duration: Number(durationSelect.value)
   };
 
   if (!events[selectedKey]) events[selectedKey] = [];
@@ -385,13 +378,18 @@ document.getElementById('nextBtn').addEventListener('click', () => {
   render();
 });
 document.getElementById('todayBtn').addEventListener('click', () => {
-  current = new Date(); // Кнопка "Сегодня"
+  current = new Date();
   render();
 });
 document.getElementById('themeBtn').addEventListener('click', () => {
-  document.body.classList.toggle('dark'); // Тёмная тема
+  document.body.classList.toggle('dark');
   const isDark = document.body.classList.contains('dark');
   localStorage.setItem('calendar-theme', isDark ? 'dark' : 'light');
+});
+
+searchInput.addEventListener('input', (event) => {
+  searchQuery = event.target.value.trim();
+  render();
 });
 
 cancelBtn.addEventListener('click', closeModal);
@@ -481,7 +479,7 @@ document.getElementById('exportIcsBtn').addEventListener('click', () => {
       const [y, m, d] = key.split('-').map(Number);
       const start = new Date(y, m - 1, d, hh, mm);
       
-      const durationMs = (ev.duration || 60) * 60 * 1000; // Учёт длительности
+      const durationMs = (ev.duration || 60) * 60 * 1000;
       const end = new Date(start.getTime() + durationMs);
 
       const fmt = (dt) => dt.getFullYear() + pad(dt.getMonth() + 1) + pad(dt.getDate()) +
@@ -558,11 +556,10 @@ function scheduleReminders() {
     for (const ev of eventsForDay(key)) {
       if (!ev.time) continue;
       const [hh, mm] = ev.time.split(':').map(Number);
-   // Вычитаем 15 минут (15 * 60 * 1000 миллисекунд)
-const when = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh, mm);
-const notifyTime = new Date(when.getTime() - 15 * 60 * 1000);   
+      const when = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh, mm);
+      const notifyTime = new Date(when.getTime() - 15 * 60 * 1000);
       
- const delay = notifyTime.getTime() - now.getTime();
+      const delay = notifyTime.getTime() - now.getTime();
       
       if (delay > 0 && notifyTime.getTime() <= horizon) {
         const t = setTimeout(() => {
@@ -578,18 +575,28 @@ const notifyTime = new Date(when.getTime() - 15 * 60 * 1000);
   }
 }
 
-// ============ Старт ============
-// ============ Старт ============
+// ============ Старт и Синхронизация ============
 async function init() {
   events = await loadEvents();
   render();
   scheduleReminders();
+
+  // Принудительная синхронизация каждые 5 секунд
+  setInterval(async () => {
+    try {
+      const response = await fetch('/api/events');
+      if (response.ok) {
+        const freshData = await response.json();
+        if (JSON.stringify(freshData) !== JSON.stringify(events)) {
+          events = freshData;
+          render();
+          scheduleReminders();
+        }
+      }
+    } catch (e) {
+      // Игнорируем сетевые ошибки
+    }
+  }, 5000);
 }
 
 init();
-scheduleReminders();
-let searchQuery = '';
-searchInput.addEventListener('input', (event) => {
-  searchQuery = event.target.value.trim();
-  render();
-});
