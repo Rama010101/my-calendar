@@ -8,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SECRET_KEY = 'super_secret_key_12345'; 
 
-const uri = "mongodb://usmanov13101985_db_user:0pFC1MTwBa9Lv6JF@ac-lcrxmw-shard-00-00.deshfb1l.mongodb.net:27017/?ssl=true&authSource=admin&retryWrites=true&w=majority&directConnection=true";
+const uri = "mongodb://usmanov13101985_db_user:0pFC1MTwBa9Lv6JF@ac-lcrxmw-shard-00-00.deshfb1l.mongodb.net:27017,ac-lcrxmw-shard-00-01.deshfb1l.mongodb.net:27017,ac-lcrxmw-shard-00-02.deshfb1l.mongodb.net:27017/?ssl=true&replicaSet=atlas-u1wp1-shard-0&authSource=admin&retryWrites=true&w=majority&directConnection=true";
 const client = new MongoClient(uri);
 
 app.use(cors());
