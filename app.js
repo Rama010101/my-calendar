@@ -1,19 +1,19 @@
 // ============ Состояние ============
 const STORAGE_KEY = 'calendar-events';
 const CATEGORY_COLORS = {
-  default: '#4a90e2',
-  work: '#e67e22',
-  personal: '#27ae60',
-  important: '#c0392b',
+  default: '#4a90e2', work: '#e67e22', personal: '#27ae60', important: '#c0392b',
 };
 
 let current = new Date();
 let selectedKey = null;
 let events = {};
-let searchQuery = ''; // Для поиска
-
+let searchQuery = '';
 let notificationsEnabled = false;
 let reminderTimers = [];
+
+// Токены авторизации
+let authToken = localStorage.getItem('calendar-token') || null;
+let currentUser = localStorage.getItem('calendar-user') || null;
 
 // ============ Элементы DOM ============
 const grid = document.getElementById('grid');
@@ -35,31 +35,33 @@ const searchInput = document.getElementById('searchInput');
 // ============ Хранилище и API ============
 async function loadEvents() {
   try {
-    const response = await fetch('/api/events');
+    const response = await fetch('/api/events', {
+      headers: { 'Authorization': 'Bearer ' + authToken }
+    });
     if (!response.ok) throw new Error('Network error');
     return await response.json();
   } catch (e) {
-    console.warn('Сервер недоступен, используем localStorage', e);
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    } catch { return {}; }
+    return {};
   }
 }
 
 async function saveEvents() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+  if (!authToken) return;
   try {
     await fetch('/api/events', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + authToken 
+      },
       body: JSON.stringify(events)
     });
   } catch (e) {
-    console.error('Не удалось сохранить на сервер', e);
+    console.error('Ошибка сохранения', e);
   }
 }
 
-// Проверка темы при загрузке
+// Проверка темы
 const savedTheme = localStorage.getItem('calendar-theme');
 if (savedTheme === 'dark') {
   document.body.classList.add('dark');
@@ -79,11 +81,9 @@ function matchesRepeat(baseKey, repeat, targetKey, exceptions) {
   if (baseKey === targetKey) return true;
   if (!repeat || repeat === 'none') return false;
   if (exceptions && exceptions.includes(targetKey)) return false;
-
   const b = parseKey(baseKey);
   const t = parseKey(targetKey);
   if (t < b) return false;
-
   switch (repeat) {
     case 'daily':   return true;
     case 'weekly':  return b.getDay() === t.getDay();
@@ -478,7 +478,6 @@ document.getElementById('exportIcsBtn').addEventListener('click', () => {
       const [hh, mm] = (ev.time || '00:00').split(':').map(Number);
       const [y, m, d] = key.split('-').map(Number);
       const start = new Date(y, m - 1, d, hh, mm);
-      
       const durationMs = (ev.duration || 60) * 60 * 1000;
       const end = new Date(start.getTime() + durationMs);
 
@@ -575,16 +574,81 @@ function scheduleReminders() {
   }
 }
 
+// ============ АВТОРИЗАЦИЯ ============
+const authScreen = document.getElementById('authScreen');
+const authTitle = document.getElementById('authTitle');
+const authUsername = document.getElementById('authUsername');
+const authPassword = document.getElementById('authPassword');
+const authBtn = document.getElementById('authBtn');
+const authSwitchText = document.getElementById('authSwitchText');
+const authSwitchLink = document.getElementById('authSwitchLink');
+const authError = document.getElementById('authError');
+
+let isLoginMode = true;
+
+authSwitchLink.addEventListener('click', (e) => {
+  e.preventDefault();
+  isLoginMode = !isLoginMode;
+  if (isLoginMode) {
+    authTitle.textContent = 'Вход в календарь';
+    authBtn.textContent = 'Войти';
+    authSwitchText.textContent = 'Нет аккаунта?';
+    authSwitchLink.textContent = 'Зарегистрироваться';
+  } else {
+    authTitle.textContent = 'Регистрация';
+    authBtn.textContent = 'Создать аккаунт';
+    authSwitchText.textContent = 'Уже есть аккаунт?';
+    authSwitchLink.textContent = 'Войти';
+  }
+  authError.textContent = '';
+});
+
+authBtn.addEventListener('click', async () => {
+  const username = authUsername.value.trim();
+  const password = authPassword.value;
+  if (!username || !password) return;
+
+  const endpoint = isLoginMode ? '/api/login' : '/api/register';
+  authBtn.disabled = true;
+  authError.textContent = '';
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || 'Ошибка');
+
+    authToken = data.token;
+    currentUser = data.username;
+    localStorage.setItem('calendar-token', authToken);
+    localStorage.setItem('calendar-user', currentUser);
+    
+    authScreen.style.display = 'none';
+    init(); 
+  } catch (e) {
+    authError.textContent = e.message;
+  } finally {
+    authBtn.disabled = false;
+  }
+});
+
 // ============ Старт и Синхронизация ============
 async function init() {
+  if (!authToken) return;
+
   events = await loadEvents();
   render();
   scheduleReminders();
 
-  // Принудительная синхронизация каждые 5 секунд
   setInterval(async () => {
     try {
-      const response = await fetch('/api/events');
+      const response = await fetch('/api/events', {
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
       if (response.ok) {
         const freshData = await response.json();
         if (JSON.stringify(freshData) !== JSON.stringify(events)) {
@@ -593,10 +657,14 @@ async function init() {
           scheduleReminders();
         }
       }
-    } catch (e) {
-      // Игнорируем сетевые ошибки
-    }
+    } catch (e) {}
   }, 5000);
 }
 
-init();
+// Проверка при старте
+if (authToken) {
+  authScreen.style.display = 'none';
+  init();
+} else {
+  authScreen.style.display = 'flex';
+}

@@ -6,6 +6,19 @@
 <link rel="stylesheet" href="style.css">
 </head><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
 <body>
+<div id="authScreen" class="auth-overlay">
+  <div class="auth-box">
+    <h2 id="authTitle">Вход в календарь</h2>
+    <input type="text" id="authUsername" placeholder="Логин" autocomplete="username">
+    <input type="password" id="authPassword" placeholder="Пароль" autocomplete="current-password">
+    <button id="authBtn" class="btn-primary">Войти</button>
+    <p class="auth-switch">
+      <span id="authSwitchText">Нет аккаунта?</span>
+      <a href="#" id="authSwitchLink">Зарегистрироваться</a>
+    </p>
+    <p id="authError" class="auth-error"></p>
+  </div>
+</div>  
 
 <div class="calendar">
   <div class="header">

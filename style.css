@@ -170,3 +170,72 @@ body.dark .search-input {
   color: #e0e0e0;
   border-color: #444;
 }
+/* ===== Экран Авторизации ===== */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: #f5f6fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+body.dark .auth-overlay {
+  background: #1e1e24;
+}
+
+.auth-box {
+  background: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  width: 340px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  text-align: center;
+}
+body.dark .auth-box {
+  background: #2a2a35;
+  color: #e0e0e0;
+}
+
+.auth-box h2 { margin-top: 0; margin-bottom: 20px; }
+.auth-box input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  box-sizing: border-box;
+  font-size: 14px;
+}
+body.dark .auth-box input {
+  background: #1e1e24;
+  color: #fff;
+  border-color: #444;
+}
+
+.auth-box .btn-primary {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  margin-top: 10px;
+}
+
+.auth-switch {
+  margin-top: 15px;
+  font-size: 14px;
+  color: #666;
+}
+body.dark .auth-switch { color: #aaa; }
+
+.auth-switch a {
+  color: #4a90e2;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-error {
+  color: #c0392b;
+  font-size: 13px;
+  margin-top: 10px;
+  min-height: 18px;
+}
