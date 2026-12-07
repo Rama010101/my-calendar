@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calendar-cache-v1';
+const CACHE_NAME = 'calendar-cache-v2';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -17,4 +17,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((response) => response || fetch(event.request))
   );
+});
+
+// --- ОБРАБОТКА PUSH-УВЕДОМЛЕНИЙ ---
+self.addEventListener('push', (event) => {
+  const data = event.data ? event.data.json() : { title: 'Календарь', body: 'Новое уведомление' };
+  const options = {
+    body: data.body,
+    icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png',
+    badge: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png'
+  };
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
