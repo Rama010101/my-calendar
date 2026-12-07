@@ -642,7 +642,8 @@ async function init() {
 
   events = await loadEvents();
   render();
-  scheduleReminders();await subscribeToPush();
+  scheduleReminders();
+  await subscribeToPush();
 
   setInterval(async () => {
     try {
