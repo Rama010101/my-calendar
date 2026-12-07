@@ -4,9 +4,12 @@ const { MongoClient } = require('mongodb');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+// Принудительно используем DNS Google и Cloudflare
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 const app = express();
 const PORT = process.env.PORT || 3000;
-const SECRET_KEY = 'super_secret_key_12345'; 
+const SECRET_KEY = 'super_secret_key_12345';
 
 const uri = "mongodb://usmanov13101985_db_user:0pFC1MTwBa9Lv6JF@ac-lcrxmw-shard-00-00.deshfb1l.mongodb.net:27017/?ssl=true&authSource=admin&retryWrites=true&w=majority&directConnection=true";
 const client = new MongoClient(uri);
