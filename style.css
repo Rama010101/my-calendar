@@ -233,3 +233,8 @@ body.dark .event-list li:hover { background: rgba(255,255,255,0.05); }
 .auth-switch { margin-top: 20px; font-size: 14px; color: #6b7280; }
 .auth-switch a { color: var(--primary); text-decoration: none; font-weight: 600; }
 .auth-error { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
+/* Отступ сверху, чтобы контент не прятался под статус-баром */
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}

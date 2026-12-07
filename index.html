@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<!-- Для Android Chrome: скрывает интерфейс браузера -->
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- Для iOS Safari: скрывает интерфейс браузера и делает статус-бар прозрачным -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- Важно для полноэкранного режима на iPhone (учет "челки" и скруглений) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">  
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4a90e2">  
 <meta charset="UTF-8">

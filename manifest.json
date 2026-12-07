@@ -2,7 +2,7 @@
   "name": "Мой Календарь",
   "short_name": "Календарь",
   "start_url": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#f5f6fa",
   "theme_color": "#4a90e2",
   "icons": [
