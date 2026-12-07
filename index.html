@@ -1,25 +1,23 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<!-- Для Android Chrome: скрывает интерфейс браузера -->
-<meta name="mobile-web-app-capable" content="yes">
-
-<!-- Для iOS Safari: скрывает интерфейс браузера и делает статус-бар прозрачным -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-<!-- Важно для полноэкранного режима на iPhone (учет "челки" и скруглений) -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">  
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4a90e2">  
 <meta charset="UTF-8">
+<title>Календарь</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Календарь</title>
 <link rel="stylesheet" href="style.css">
-</head><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f46e5">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
 <body>
+
+<!-- Экран входа и регистрации -->
 <div id="authScreen" class="auth-overlay">
   <div class="auth-box">
     <h2 id="authTitle">Вход в календарь</h2>
@@ -32,7 +30,7 @@
     </p>
     <p id="authError" class="auth-error"></p>
   </div>
-</div>  
+</div>
 
 <div class="calendar">
   <div class="header">
@@ -40,17 +38,29 @@
     <span id="monthLabel"></span>
     <button id="nextBtn">›</button>
   </div>
-    <div class="toolbar">
-    <input type="text" id="searchInput" class="tool-btn search-input" placeholder="🔍 Поиск...">  
-    <button id="exportBtn" class="tool-btn">⬇ Экспорт</button><button id="todayBtn" class="tool-btn">Сегодня</button>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" class="search-input" placeholder="🔍 Поиск...">
+    <button id="exportBtn" class="tool-btn">⬇ Экспорт</button>
+    <button id="todayBtn" class="tool-btn">Сегодня</button>
     <button id="importBtn" class="tool-btn">⬆ Импорт</button>
     <input type="file" id="importFile" accept="application/json" hidden>
     <button id="exportIcsBtn" class="tool-btn">⬇ .ics</button>
     <button id="notifyBtn" class="tool-btn">🔔 Напоминания: выкл</button>
     <button id="themeBtn" class="tool-btn">🌙 Тема</button>
+    <!-- НОВАЯ КНОПКА СПИСКА -->
+    <button id="listViewBtn" class="tool-btn">📋 Список</button>
   </div>
+
   <div class="grid" id="grid"></div>
+  
+  <!-- НОВЫЙ КОНТЕЙНЕР ДЛЯ СПИСКА -->
+  <div id="listView" class="list-view" style="display: none;">
+    <!-- Сюда будут выводиться события -->
+  </div>
 </div>
+
+<!-- Модальное окно дня -->
 <div class="modal-overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitle"></h3>
@@ -59,41 +69,46 @@
     <div class="empty" id="emptyMsg">Событий пока нет</div>
 
     <hr>
+
     <div class="form-title" id="formTitle">Новое событие</div>
-<input type="hidden" id="editIndex" value="-1">
+    <input type="hidden" id="editIndex" value="-1">
 
     <input type="text" id="titleInput" placeholder="Название события" maxlength="60">
-    <input type="time" id="timeInput"><div class="row">
-  <label>Длительность:</label>
-  <select id="durationSelect">
-    <option value="30">30 минут</option>
-    <option value="60" selected>1 час</option>
-    <option value="90">1.5 часа</option>
-    <option value="120">2 часа</option>
-    <option value="180">3 часа</option>
-    <option value="240">4 часа</option>
-    <option value="480">Весь день (8 часов)</option>
-  </select>
-</div>
+    <input type="time" id="timeInput">
+
     <div class="row">
-  <label>Категория:</label>
-  <select id="categorySelect">
-    <option value="default">Обычное</option>
-    <option value="work">Работа</option>
-    <option value="personal">Личное</option>
-    <option value="important">Важное</option>
-  </select>
-</div>
-<div class="row">
-  <label>Повтор:</label>
-  <select id="repeatSelect">
-    <option value="none">Не повторять</option>
-    <option value="daily">Каждый день</option>
-    <option value="weekly">Каждую неделю</option>
-    <option value="monthly">Каждый месяц</option>
-    <option value="yearly">Каждый год</option>
-  </select>
-</div>
+      <label>Категория:</label>
+      <select id="categorySelect">
+        <option value="default">Обычное</option>
+        <option value="work">Работа</option>
+        <option value="personal">Личное</option>
+        <option value="important">Важное</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Повтор:</label>
+      <select id="repeatSelect">
+        <option value="none">Не повторять</option>
+        <option value="daily">Каждый день</option>
+        <option value="weekly">Каждую неделю</option>
+        <option value="monthly">Каждый месяц</option>
+        <option value="yearly">Каждый год</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Длительность:</label>
+      <select id="durationSelect">
+        <option value="30">30 минут</option>
+        <option value="60" selected>1 час</option>
+        <option value="90">1.5 часа</option>
+        <option value="120">2 часа</option>
+        <option value="180">3 часа</option>
+        <option value="240">4 часа</option>
+        <option value="480">Весь день (8 часов)</option>
+      </select>
+    </div>
 
     <div class="actions">
       <button class="btn-cancel" id="cancelBtn">Закрыть</button>

@@ -1,7 +1,7 @@
 // ============ Состояние ============
 const STORAGE_KEY = 'calendar-events';
 const CATEGORY_COLORS = {
-  default: '#4a90e2', work: '#e67e22', personal: '#27ae60', important: '#c0392b',
+  default: '#4f46e5', work: '#ea580c', personal: '#16a34a', important: '#dc2626',
 };
 
 let current = new Date();
@@ -11,11 +11,15 @@ let searchQuery = '';
 let notificationsEnabled = false;
 let reminderTimers = [];
 
+// Режим отображения (false = сетка, true = список)
+let isListView = false;
+
 let authToken = localStorage.getItem('calendar-token') || null;
 let currentUser = localStorage.getItem('calendar-user') || null;
 
 // ============ Элементы DOM ============
 const grid = document.getElementById('grid');
+const listView = document.getElementById('listView');
 const monthLabel = document.getElementById('monthLabel');
 const overlay = document.getElementById('overlay');
 const eventListEl = document.getElementById('eventList');
@@ -31,6 +35,7 @@ const saveBtn = document.getElementById('saveBtn');
 const cancelBtn = document.getElementById('cancelBtn');
 const searchInput = document.getElementById('searchInput');
 const notifyBtn = document.getElementById('notifyBtn');
+const listViewBtn = document.getElementById('listViewBtn');
 
 // ============ Хранилище и API ============
 async function loadEvents() {
@@ -93,7 +98,7 @@ function eventsForDay(key) {
   return result.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 }
 
-// ============ Рендер ============
+// ============ Рендер Сетки ============
 const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 
 function render() {
@@ -138,6 +143,65 @@ function makeDay(num, cls, key) {
   }
   el.addEventListener('click', () => openModal(key));
   return el;
+}
+
+// ============ Рендер Списка (НОВОЕ) ============
+function renderListView() {
+  const year = current.getFullYear();
+  const month = current.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  listView.innerHTML = '';
+  let hasEvents = false;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    const key = toKey(date);
+    const dayEvents = eventsForDay(key);
+    
+    if (dayEvents.length === 0) continue;
+    hasEvents = true;
+
+    const dayBlock = document.createElement('div');
+    dayBlock.className = 'list-day';
+
+    const header = document.createElement('div');
+    header.className = 'list-day-header';
+    header.textContent = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' });
+    dayBlock.appendChild(header);
+
+    dayEvents.forEach(ev => {
+      const eventRow = document.createElement('div');
+      eventRow.className = 'list-event';
+      
+      const dot = document.createElement('div');
+      dot.className = 'list-event-dot';
+      dot.style.background = CATEGORY_COLORS[ev.category || 'default'];
+      eventRow.appendChild(dot);
+
+      const time = document.createElement('div');
+      time.className = 'list-event-time';
+      time.textContent = ev.time || '';
+      eventRow.appendChild(time);
+
+      const title = document.createElement('div');
+      title.className = 'list-event-title';
+      title.textContent = ev.title;
+      eventRow.appendChild(title);
+
+      eventRow.addEventListener('click', () => openModal(key));
+      dayBlock.appendChild(eventRow);
+    });
+
+    listView.appendChild(dayBlock);
+  }
+
+  if (!hasEvents) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-list-msg';
+    empty.textContent = 'В этом месяце нет событий';
+    listView.appendChild(empty);
+  }
 }
 
 // ============ Модальное окно ============
@@ -203,7 +267,9 @@ function saveEvent() {
     events[selectedKey][idx] = ev;
   } else { events[selectedKey].push(ev); }
   events[selectedKey].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-  saveEvents(); resetForm(); renderEventList(); render(); scheduleReminders();
+  saveEvents(); resetForm(); renderEventList(); 
+  if (isListView) renderListView(); else render();
+  scheduleReminders();
 }
 
 function deleteEvent(ev) {
@@ -213,7 +279,9 @@ function deleteEvent(ev) {
   const idx = list.findIndex(x => x.title === ev.title && (x.time || '') === (ev.time || '') && (x.category || 'default') === (ev.category || 'default') && (x.repeat || 'none') === (ev.repeat || 'none'));
   if (idx === -1) return;
   list.splice(idx, 1); if (list.length === 0) delete events[ev._baseKey];
-  saveEvents(); renderEventList(); render(); scheduleReminders();
+  saveEvents(); renderEventList(); 
+  if (isListView) renderListView(); else render();
+  scheduleReminders();
 }
 
 function skipOccurrence(ev, dayKey) {
@@ -223,15 +291,43 @@ function skipOccurrence(ev, dayKey) {
   if (!base) return;
   if (!base.exceptions) base.exceptions = [];
   if (!base.exceptions.includes(dayKey)) base.exceptions.push(dayKey);
-  saveEvents(); renderEventList(); render(); scheduleReminders();
+  saveEvents(); renderEventList(); 
+  if (isListView) renderListView(); else render();
+  scheduleReminders();
 }
 
-// ============ Слушатели ============
-document.getElementById('prevBtn').addEventListener('click', () => { current.setMonth(current.getMonth() - 1); render(); });
-document.getElementById('nextBtn').addEventListener('click', () => { current.setMonth(current.getMonth() + 1); render(); });
-document.getElementById('todayBtn').addEventListener('click', () => { current = new Date(); render(); });
+// ============ Слушатели интерфейса ============
+document.getElementById('prevBtn').addEventListener('click', () => { 
+  current.setMonth(current.getMonth() - 1); 
+  if (isListView) renderListView(); else render(); 
+});
+document.getElementById('nextBtn').addEventListener('click', () => { 
+  current.setMonth(current.getMonth() + 1); 
+  if (isListView) renderListView(); else render(); 
+});
+document.getElementById('todayBtn').addEventListener('click', () => { 
+  current = new Date(); 
+  if (isListView) renderListView(); else render(); 
+});
+
+// Переключатель режима Список/Сетка
+listViewBtn.addEventListener('click', () => {
+  isListView = !isListView;
+  if (isListView) {
+    grid.style.display = 'none';
+    listView.style.display = 'flex';
+    listViewBtn.classList.add('active');
+    renderListView();
+  } else {
+    grid.style.display = 'grid';
+    listView.style.display = 'none';
+    listViewBtn.classList.remove('active');
+    render();
+  }
+});
+
 document.getElementById('themeBtn').addEventListener('click', () => { document.body.classList.toggle('dark'); const isDark = document.body.classList.contains('dark'); localStorage.setItem('calendar-theme', isDark ? 'dark' : 'light'); });
-searchInput.addEventListener('input', (event) => { searchQuery = event.target.value.trim(); render(); });
+searchInput.addEventListener('input', (event) => { searchQuery = event.target.value.trim(); if (isListView) renderListView(); else render(); });
 cancelBtn.addEventListener('click', closeModal);
 saveBtn.addEventListener('click', saveEvent);
 titleInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') saveEvent(); });
@@ -260,7 +356,9 @@ document.getElementById('importFile').addEventListener('change', (event) => {
       }
       alert('Слияние завершено. Добавлено событий: ' + added);
     } else { events = data; alert('Данные заменены'); }
-    saveEvents(); render(); scheduleReminders();
+    saveEvents(); 
+    if (isListView) renderListView(); else render();
+    scheduleReminders();
   };
   reader.readAsText(file); event.target.value = '';
 });
@@ -304,8 +402,6 @@ notifyBtn.addEventListener('click', async () => {
     if (perm !== 'granted') { alert('Разрешение не выдано'); return; }
     notificationsEnabled = true;
     notifyBtn.textContent = '🔔 Напоминания: вкл'; notifyBtn.classList.add('active');
-    
-    // ВАЖНО: Вызываем подписку на Push
     await subscribeToPush(); 
     scheduleReminders();
   } else {
@@ -337,17 +433,15 @@ function scheduleReminders() {
   }
 }
 
-// ============ PUSH-УВЕДОМЛЕНИЯ (НОВОЕ) ============
+// ============ PUSH-УВЕДОМЛЕНИЯ ============
 async function subscribeToPush() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    console.log('Push не поддерживается'); return;
-  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   try {
     const registration = await navigator.serviceWorker.ready;
     const permission = await Notification.requestPermission();
-    if (permission !== 'granted') { console.log('Разрешение не выдано'); return; }
+    if (permission !== 'granted') return;
 
-    // ВСТАВЬ СЮДА СВОЙ ПУБЛИЧНЫЙ КЛЮЧ (без кавычек вокруг)
+    // ВСТАВЬ СЮДА СВОЙ ПУБЛИЧНЫЙ КЛЮЧ
     const PUBLIC_VAPID_KEY = 'BJb1pDI6jTuJrblReHrXUWCpDwPUQ045C1GJHIJMGp-6KOHEIE7vu_VuaOJk0K7QYeAqMmsFL9B-BB-xgnfxOn8'; 
 
     const subscription = await registration.pushManager.subscribe({
@@ -360,7 +454,6 @@ async function subscribeToPush() {
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
       body: JSON.stringify(subscription)
     });
-    console.log('Подписка на Push оформлена');
   } catch (e) { console.error('Ошибка подписки:', e); }
 }
 
@@ -411,18 +504,19 @@ authBtn.addEventListener('click', async () => {
 async function init() {
   if (!authToken) return;
   events = await loadEvents();
-  render();
+  if (isListView) renderListView(); else render();
   scheduleReminders();
   
-  // Автоматическая подписка при загрузке (если разрешено)
-  await subscribeToPush(); 
-
   setInterval(async () => {
     try {
       const response = await fetch('/api/events', { headers: { 'Authorization': 'Bearer ' + authToken } });
       if (response.ok) {
         const freshData = await response.json();
-        if (JSON.stringify(freshData) !== JSON.stringify(events)) { events = freshData; render(); scheduleReminders(); }
+        if (JSON.stringify(freshData) !== JSON.stringify(events)) { 
+          events = freshData; 
+          if (isListView) renderListView(); else render(); 
+          scheduleReminders(); 
+        }
       }
     } catch (e) {}
   }, 5000);
