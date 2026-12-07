@@ -1,3 +1,4 @@
+{
   "name": "calendar-app",
   "version": "1.0.0",
   "description": "",
@@ -18,3 +19,4 @@
     "pg": "^8.11.3",
     "web-push": "^3.6.7"
   }
+}
